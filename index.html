@@ -1,0 +1,818 @@
+<!DOCTYPE html>
+<html dir="rtl" lang="ar">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Phone OSINT Tool Pro - الإصدار المتكامل</title>
+
+<!-- مكتبة CryptoJS للتشفير -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/crypto-js/4.1.1/crypto-js.min.js"></script>
+
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:Segoe UI,Tahoma}
+body{
+background:linear-gradient(135deg,#0f2027,#203a43,#2c5364);
+min-height:100vh;padding:20px;color:#fff;
+}
+.app-container{
+max-width:500px;margin:auto;
+background:rgba(255,255,255,.1);
+backdrop-filter:blur(15px);
+border-radius:25px;padding:30px;
+box-shadow:0 20px 40px rgba(0,0,0,.3);
+position:relative;
+}
+.header{text-align:center;margin-bottom:25px}
+.header h1{
+font-size:30px;
+background:linear-gradient(45deg,#00dbde,#fc00ff);
+-webkit-background-clip:text;
+-webkit-text-fill-color:transparent;
+margin-bottom:10px;
+}
+.phone-input{
+width:100%;padding:18px;border:none;
+border-radius:15px;font-size:18px;
+background:rgba(255,255,255,.2);
+color:white;text-align:center;
+margin-bottom:15px;outline:none;
+transition:.3s;
+}
+.phone-input:focus{
+background:rgba(255,255,255,.3);
+box-shadow:0 0 15px rgba(0,219,222,.5);
+}
+.buttons-grid{
+display:grid;grid-template-columns:1fr 1fr 1fr;
+gap:12px;margin-bottom:20px;
+}
+.app-button{
+padding:15px;border:none;border-radius:12px;
+font-size:14px;font-weight:bold;
+cursor:pointer;color:white;
+transition:.3s;display:flex;
+align-items:center;justify-content:center;
+gap:8px;
+}
+.app-button:hover{transform:translateY(-3px)}
+.app-button:active{transform:translateY(0)}
+.whatsapp{background:linear-gradient(135deg,#25D366,#128C7E)}
+.telegram{background:linear-gradient(135deg,#0088cc,#0055A4)}
+.facebook{background:linear-gradient(135deg,#1877F2,#0D5FD6)}
+.google{background:linear-gradient(135deg,#4285F4,#0D47A1)}
+.search{background:linear-gradient(135deg,#F59E0B,#D97706)}
+.truecaller{background:linear-gradient(135deg,#7B61FF,#6D4AFF)}
+.security{background:linear-gradient(135deg,#8B5CF6,#7C3AED)}
+.email{background:linear-gradient(135deg,#10B981,#059669)}
+.url{background:linear-gradient(135deg,#3B82F6,#1D4ED8)}
+.copy{background:linear-gradient(135deg,#10B981,#059669)}
+.clear{background:linear-gradient(135deg,#EF4444,#DC2626);grid-column:span 3}
+
+.result-box{
+background:rgba(255,255,255,.05);
+padding:20px;border-radius:15px;
+margin-top:20px;display:none;
+border:1px solid rgba(255,255,255,.1);
+}
+.info-row{
+display:flex;justify-content:space-between;
+margin-bottom:12px;padding-bottom:8px;
+border-bottom:1px solid rgba(255,255,255,.1);
+}
+.info-row:last-child{border-bottom:none}
+.hash-box{
+background:rgba(0,0,0,.3);
+padding:15px;border-radius:10px;
+margin-top:15px;font-family:monospace;
+font-size:12px;word-break:break-all;
+}
+.tab-container{margin-bottom:20px}
+.tab-buttons{
+display:flex;background:rgba(255,255,255,.1);
+border-radius:12px;padding:5px;margin-bottom:15px;
+}
+.tab-button{
+flex:1;padding:12px;border:none;
+background:none;color:rgba(255,255,255,.7);
+cursor:pointer;border-radius:8px;
+font-weight:bold;transition:.3s;
+}
+.tab-button.active{
+background:rgba(255,255,255,.2);
+color:white;
+}
+.tab-content{
+display:none;animation:fadeIn .5s;
+}
+.tab-content.active{display:block}
+.security-tools{
+display:grid;gap:10px;margin-top:15px;
+}
+.security-input{
+width:100%;padding:15px;border:none;
+border-radius:12px;background:rgba(255,255,255,.15);
+color:white;margin-bottom:10px;
+}
+.analyze-btn{
+background:linear-gradient(135deg,#8B5CF6,#7C3AED);
+color:white;border:none;padding:15px;
+border-radius:12px;cursor:pointer;
+font-weight:bold;width:100%;
+}
+
+.footer{
+margin-top:25px;text-align:center;
+font-size:12px;opacity:.6;padding-top:15px;
+border-top:1px solid rgba(255,255,255,.1);
+}
+.credits{
+margin-top:10px;font-size:11px;
+color:rgba(255,255,255,.5);
+}
+
+/* الرسائل العائمة */
+.notification{
+position:fixed;top:20px;right:20px;
+background:linear-gradient(135deg,#10B981,#059669);
+color:white;padding:15px 20px;
+border-radius:10px;z-index:1000;
+box-shadow:0 5px 15px rgba(0,0,0,.3);
+display:none;animation:slideIn .3s;
+}
+@keyframes slideIn{
+from{transform:translateX(100px);opacity:0}
+to{transform:translateX(0);opacity:1}
+}
+@keyframes fadeIn{
+from{opacity:0;transform:translateY(10px)}
+to{opacity:1;transform:translateY(0)}
+}
+
+/* النافذة المنبثقة */
+.modal{
+display:none;position:fixed;top:0;left:0;
+width:100%;height:100%;background:rgba(0,0,0,.8);
+z-index:2000;align-items:center;justify-content:center;
+}
+.modal-content{
+background:linear-gradient(135deg,#1a1a2e,#16213e);
+padding:30px;border-radius:20px;
+width:90%;max-width:400px;animation:modalFade .3s;
+}
+@keyframes modalFade{
+from{opacity:0;transform:scale(.9)}
+to{opacity:1;transform:scale(1)}
+}
+
+/* منطقة نتائج البحث */
+.search-results{
+background:rgba(255,255,255,.05);
+padding:20px;border-radius:15px;
+margin-top:20px;display:none;
+border:1px solid rgba(255,255,255,.1);
+}
+.search-results.active{
+display:block;
+animation:fadeIn .5s;
+}
+.search-item{
+padding:12px;margin-bottom:10px;
+background:rgba(0,0,0,.2);
+border-radius:10px;
+border-right:4px solid #F59E0B;
+}
+.search-item-title{
+font-weight:bold;color:#F59E0B;
+margin-bottom:5px;
+}
+.search-item-content{
+font-size:14px;color:#ddd;
+}
+
+/* تلميح لـ TrueCaller */
+.truecaller-hint{
+background:rgba(123,97,255,.2);
+border:1px solid rgba(123,97,255,.5);
+padding:10px;border-radius:10px;
+margin-top:10px;font-size:12px;
+text-align:center;display:none;
+}
+.truecaller-hint a{
+color:#7B61FF;text-decoration:none;
+}
+.truecaller-hint a:hover{
+text-decoration:underline;
+}
+</style>
+</head>
+
+<body>
+<!-- إشعارات عائمة -->
+<div id="notification" class="notification"></div>
+
+<!-- نافذة الأدوات الأمنية -->
+<div id="securityModal" class="modal">
+<div class="modal-content">
+<h2 style="text-align:center;margin-bottom:20px;">🔒 أدوات الأمان المتقدمة</h2>
+<div class="tab-buttons">
+<button class="tab-button active" onclick="switchSecurityTab('email')">📧 البريد</button>
+<button class="tab-button" onclick="switchSecurityTab('url')">🌐 الروابط</button>
+<button class="tab-button" onclick="switchSecurityTab('hash')">🔐 التشفير</button>
+</div>
+
+<div id="emailTab" class="tab-content active">
+<input type="email" id="emailInput" class="security-input" placeholder="example@gmail.com">
+<button class="analyze-btn" onclick="analyzeEmail()">فحص البريد</button>
+<div id="emailResult" class="result-box" style="margin-top:15px;"></div>
+</div>
+
+<div id="urlTab" class="tab-content">
+<input type="url" id="urlInput" class="security-input" placeholder="https://example.com">
+<button class="analyze-btn" onclick="analyzeURL()">فحص الرابط</button>
+<div id="urlResult" class="result-box" style="margin-top:15px;"></div>
+</div>
+
+<div id="hashTab" class="tab-content">
+<input type="text" id="hashInput" class="security-input" placeholder="أدخل نصاً للتشفير">
+<button class="analyze-btn" onclick="generateHash()">إنشاء بصمة</button>
+<div id="hashResult" class="result-box" style="margin-top:15px;"></div>
+</div>
+
+<button onclick="closeModal()" style="width:100%;padding:12px;margin-top:20px;background:#EF4444;border:none;border-radius:10px;color:white;">إغلاق</button>
+</div>
+</div>
+
+<!-- التطبيق الرئيسي -->
+<div class="app-container">
+<div class="header">
+<h1>📱 Phone OSINT Tool Pro</h1>
+<p>أداة متكاملة للتحليل والفحص الأمني</p>
+</div>
+
+<div class="tab-container">
+<div class="tab-buttons">
+<button class="tab-button active" onclick="switchTab('phone')">📞 رقم الهاتف</button>
+<button class="tab-button" onclick="switchTab('security')">🔒 أدوات أمان</button>
+</div>
+
+<!-- تبويب رقم الهاتف -->
+<div id="phoneTab" class="tab-content active">
+<input type="tel" id="phoneInput" class="phone-input"
+placeholder="أدخل الرقم (01012345678)" inputmode="numeric" maxlength="11">
+
+<div class="buttons-grid">
+<button class="app-button whatsapp" onclick="openApp('whatsapp')">📱 واتساب</button>
+<button class="app-button telegram" onclick="openApp('telegram')">✈️ تليجرام</button>
+<button class="app-button facebook" onclick="openApp('facebook')">📘 فيسبوك</button>
+<button class="app-button google" onclick="openApp('google')">🔍 جوجل</button>
+<button class="app-button search" onclick="searchPhone()">🔎 بحث داخلي</button>
+<button class="app-button truecaller" onclick="openTruecaller()">📞 TrueCaller</button> <!-- تم التعديل -->
+<button class="app-button security" onclick="openSecurityModal()">🔒 أدوات أمان</button>
+<button class="app-button copy" onclick="copyPhone()">📋 نسخ الرقم</button>
+<button class="app-button clear" onclick="clearAll()">🗑️ مسح الكل</button>
+</div>
+
+<!-- تلميح TrueCaller -->
+<div id="truecallerHint" class="truecaller-hint">
+<p>🤖 استخدم البوت الرسمي: <a href="https://t.me/TrueCalleRobot" target="_blank">@TrueCalleRobot</a></p>
+<p>📞 للتواصل: <a href="https://t.me/OTPless" target="_blank">@OTPless</a></p>
+</div>
+
+<div id="resultBox" class="result-box">
+<div class="info-row"><span>الرقم:</span><span id="phoneDisplay"></span></div>
+<div class="info-row"><span>الصيغة الدولية:</span><span id="internationalDisplay"></span></div>
+<div class="info-row"><span>الدولة:</span><span id="countryDisplay">مصر 🇪🇬 (+20)</span></div>
+<div class="info-row"><span>الشبكة:</span><span id="carrierDisplay"></span></div>
+<div class="info-row"><span>البصمة (MD5):</span><span id="hashDisplay"></span></div>
+<div class="hash-box" id="fullHashDisplay"></div>
+</div>
+
+<!-- منطقة نتائج البحث الداخلية -->
+<div id="searchResults" class="search-results">
+<h3 style="color:#F59E0B;margin-bottom:15px;text-align:center;">🔎 نتائج البحث</h3>
+<div id="searchContent">
+<!-- سيتم إضافة نتائج البحث هنا ديناميكياً -->
+</div>
+</div>
+</div>
+
+<!-- تبويب الأدوات الأمنية -->
+<div id="securityTab" class="tab-content">
+<div class="security-tools">
+<button class="app-button email" onclick="switchSecurityTab('email'), openSecurityModal()">
+📧 فحص البريد الإلكتروني
+</button>
+<button class="app-button url" onclick="switchSecurityTab('url'), openSecurityModal()">
+🌐 تحليل الروابط
+</button>
+<button class="app-button" style="background:linear-gradient(135deg,#F59E0B,#D97706)" 
+onclick="switchSecurityTab('hash'), openSecurityModal()">
+🔐 أداة التشفير
+</button>
+<button class="app-button" style="background:linear-gradient(135deg,#EC4899,#DB2777)"
+onclick="generateReport()">
+📄 إنشاء تقرير
+</button>
+</div>
+
+<div class="result-box" style="display:block;margin-top:20px;">
+<h3 style="margin-bottom:15px;color:#00dbde;">🎯 إحصائيات سريعة</h3>
+<div class="info-row"><span>الأداة:</span><span>Phone OSINT Pro v2.0</span></div>
+<div class="info-row"><span>الحالة:</span><span id="statusDisplay">✅ نشطة</span></div>
+<div class="info-row"><span>آخر فحص:</span><span id="lastCheck">--</span></div>
+<div class="info-row"><span>عدد الفحوصات:</span><span id="scanCount">0</span></div>
+</div>
+</div>
+</div>
+
+<div class="footer">
+<p>⚠️ للاستخدام القانوني والأخلاقي فقط</p>
+<p>جميع البيانات تعتمد على مصادر متاحة للعموم</p>
+<div class="credits">
+<p>تطوير: Ahmed Hosny | الإصدار: 2.0 | 2024</p>
+<p>الأداة تعمل محلياً على جهازك - لا يتم إرسال بيانات</p>
+</div>
+</div>
+</div>
+
+<script>
+// ===== المتغيرات العامة =====
+let scanCounter = 0;
+let lastScanTime = null;
+
+// ===== تهيئة التطبيق =====
+window.onload = function() {
+    // إصلاح زر الرجوع
+    history.pushState({page:1}, "", "");
+    window.onpopstate = function(){
+        clearAll();
+        history.pushState({page:1}, "", "");
+    };
+    
+    // تحديث الإحصائيات
+    updateStats();
+};
+
+// ===== التبويبات =====
+function switchTab(tabName) {
+    // تحديث أزرار التبويب
+    document.querySelectorAll('.tab-button').forEach(btn => {
+        btn.classList.remove('active');
+    });
+    document.querySelectorAll('.tab-content').forEach(content => {
+        content.classList.remove('active');
+    });
+    
+    // تفعيل التبويب المحدد
+    event.currentTarget.classList.add('active');
+    document.getElementById(tabName + 'Tab').classList.add('active');
+}
+
+function switchSecurityTab(tabName) {
+    // تحديث أزرار تبويب الأمان
+    document.querySelectorAll('#securityModal .tab-button').forEach(btn => {
+        btn.classList.remove('active');
+    });
+    document.querySelectorAll('#securityModal .tab-content').forEach(content => {
+        content.classList.remove('active');
+    });
+    
+    // تفعيل التبويب المحدد
+    event.currentTarget.classList.add('active');
+    document.getElementById(tabName + 'Tab').classList.add('active');
+}
+
+// ===== معالجة رقم الهاتف =====
+function normalizePhone(input){
+    let p = input.replace(/\D/g,'');
+    if(p.startsWith('01') && p.length === 11){
+        return '20' + p.substring(1);
+    }
+    if(!p.startsWith('20') || p.length !== 12){
+        return null;
+    }
+    return p;
+}
+
+function detectCarrier(p){
+    if(!p || p.length < 4) return 'غير معروف';
+    let c = p.substring(2,4);
+    let carriers = {
+        '10':'Vodafone',
+        '11':'Etisalat',
+        '12':'Orange',
+        '15':'WE'
+    };
+    return carriers[c] || 'غير معروف';
+}
+
+function detectCountry(code){
+    if(code.startsWith('20')) return 'مصر 🇪🇬 (+20)';
+    if(code.startsWith('966')) return 'السعودية 🇸🇦 (+966)';
+    if(code.startsWith('971')) return 'الإمارات 🇦🇪 (+971)';
+    if(code.startsWith('962')) return 'الأردن 🇯🇴 (+962)';
+    return 'غير معروف 🌍';
+}
+
+function analyzePhone(){
+    let raw = document.getElementById('phoneInput').value;
+    let phone = normalizePhone(raw);
+    
+    if(!phone){
+        showNotification('❌ رقم غير صحيح', 'error');
+        return null;
+    }
+    
+    // تحديث العروض
+    document.getElementById('phoneDisplay').textContent = raw;
+    document.getElementById('internationalDisplay').textContent = '+' + phone;
+    document.getElementById('carrierDisplay').textContent = detectCarrier(phone);
+    document.getElementById('countryDisplay').textContent = detectCountry(phone);
+    
+    // إنشاء بصمة التشفير
+    let md5Hash = CryptoJS.MD5(phone).toString();
+    let sha1Hash = CryptoJS.SHA1(phone).toString();
+    
+    document.getElementById('hashDisplay').textContent = md5Hash.substring(0, 12) + '...';
+    document.getElementById('fullHashDisplay').innerHTML = 
+        `<strong>MD5:</strong> ${md5Hash}<br><strong>SHA1:</strong> ${sha1Hash}`;
+    
+    // إظهار النتائج
+    document.getElementById('resultBox').style.display = 'block';
+    document.getElementById('truecallerHint').style.display = 'block'; // إظهار التلميح
+    
+    return {
+        raw: raw,
+        international: phone,
+        country: detectCountry(phone),
+        carrier: detectCarrier(phone),
+        md5: md5Hash,
+        sha1: sha1Hash
+    };
+}
+
+// ===== البحث الداخلي عن الرقم =====
+function searchPhone(){
+    let data = analyzePhone();
+    if(!data) return;
+    
+    // إخفاء نتائج البحث السابقة
+    document.getElementById('searchResults').classList.remove('active');
+    
+    // تحليل الرقم
+    let phone = data.raw;
+    let carrier = data.carrier;
+    let country = data.country;
+    
+    // إعداد بيانات البحث (محاكاة لبحث حقيقي)
+    let searchData = [];
+    
+    // 1. معلومات الرقم الأساسية
+    searchData.push({
+        title: "📱 معلومات الرقم الأساسية",
+        content: `الرقم المحلي: ${phone}<br>الشبكة: ${carrier}<br>الدولة: ${country}`
+    });
+    
+    // 2. تحليل النمط
+    let pattern = analyzePhonePattern(phone);
+    searchData.push({
+        title: "🔍 تحليل نمط الرقم",
+        content: pattern
+    });
+    
+    // 3. المعلومات الأمنية
+    let securityInfo = generateSecurityInfo(phone);
+    searchData.push({
+        title: "🔒 المعلومات الأمنية",
+        content: securityInfo
+    });
+    
+    // 4. التوصيات
+    let recommendations = generateRecommendations(phone);
+    searchData.push({
+        title: "💡 التوصيات",
+        content: recommendations
+    });
+    
+    // 5. التحقق من التسريبات (محاكاة)
+    searchData.push({
+        title: "🛡️ فحص التسريبات",
+        content: "✅ لم يتم العثور على الرقم في قواعد بيانات التسريبات المعروفة (فحص محاكاة)<br>🟡 الرقم ليس ضمن أرقام الطوارئ المعروفة"
+    });
+    
+    // عرض نتائج البحث
+    displaySearchResults(searchData);
+    
+    // تحديث الإحصائيات
+    scanCounter++;
+    lastScanTime = new Date().toLocaleTimeString();
+    updateStats();
+    showNotification('🔍 تم البحث عن الرقم داخلياً', 'success');
+}
+
+function analyzePhonePattern(phone){
+    let patterns = {
+        '010': "رقم يبدأ بـ 010 - عادة ما يكون في القاهرة والجيزة",
+        '011': "رقم يبدأ بـ 011 - شبكة اتصالات مصر",
+        '012': "رقم يبدأ بـ 012 - شبكة أورانج مصر",
+        '015': "رقم يبدأ بـ 015 - شبكة وي (المصرية للاتصالات)"
+    };
+    
+    let prefix = phone.substring(0,3);
+    let pattern = patterns[prefix] || "نمط الرقم غير محدد";
+    
+    return `بادئة الرقم: ${prefix}<br>${pattern}<br>الطول: ${phone.length} رقم`;
+}
+
+function generateSecurityInfo(phone){
+    // تحليل أمني مبسط
+    let riskLevel = "منخفض 🟢";
+    let reasons = [];
+    
+    // تحقق من الأرقام المتكررة
+    if(/(\d)\1{5,}/.test(phone)){
+        riskLevel = "متوسط 🟡";
+        reasons.push("يحتوي على أرقام متكررة بشكل مفرط");
+    }
+    
+    // تحقق من التسلسلات البسيطة
+    if(/123456|654321|111111|000000/.test(phone)){
+        riskLevel = "مرتفع 🔴";
+        reasons.push("يحتوي على تسلسل رقمي بسيط");
+    }
+    
+    let info = `مستوى الخطورة: ${riskLevel}`;
+    if(reasons.length > 0){
+        info += `<br>الأسباب:<br>- ${reasons.join('<br>- ')}`;
+    } else {
+        info += "<br>✅ الرقم يبدو عشوائياً وآمناً";
+    }
+    
+    return info;
+}
+
+function generateRecommendations(phone){
+    let recs = [
+        "🔹 استخدم التطبيق للتحقق من وجود الرقم على وسائل التواصل",
+        "🔹 قم بفحص الروابط المرتبطة بهذا الرقم إن وجدت",
+        "🔹 احتفظ بسجل للفحوصات التي أجريتها",
+        "🔹 لا تشارك المعلومات الشخصية مع أرقام غير موثوقة",
+        "🔹 استخدم ميزة التشفير لحماية بياناتك"
+    ];
+    
+    return recs.join('<br>');
+}
+
+function displaySearchResults(data){
+    let searchContent = document.getElementById('searchContent');
+    searchContent.innerHTML = '';
+    
+    data.forEach((item, index) => {
+        let itemHTML = `
+            <div class="search-item">
+                <div class="search-item-title">${item.title}</div>
+                <div class="search-item-content">${item.content}</div>
+            </div>
+        `;
+        searchContent.innerHTML += itemHTML;
+    });
+    
+    // إظهار منطقة نتائج البحث
+    document.getElementById('searchResults').classList.add('active');
+}
+
+// ===== فتح التطبيقات =====
+function openApp(type){
+    let data = analyzePhone();
+    if(!data) return;
+    
+    let links = {
+        whatsapp: `https://wa.me/${data.international}`,
+        telegram: `https://t.me/search?q=${data.international}`,
+        facebook: `https://www.facebook.com/search/top?q=${data.international}`,
+        google: `https://www.google.com/search?q="${data.raw}"`,
+        truecaller: `https://t.me/TrueCalleRobot` // تم التعديل إلى البوت الصحيح
+    };
+    
+    window.open(links[type], '_blank');
+}
+
+// ===== دالة TrueCaller المعدلة =====
+function openTruecaller(){
+    let data = analyzePhone();
+    if(!data) return;
+    
+    // فتح البوت الرسمي TrueCaller
+    let truecallerLink = `https://t.me/TrueCalleRobot`;
+    window.open(truecallerLink, '_blank');
+    
+    showNotification('📞 افتح البوت وأرسل الرقم: ' + data.raw, 'info');
+}
+
+// ===== أدوات الأمان =====
+function openSecurityModal(){
+    document.getElementById('securityModal').style.display = 'flex';
+}
+
+function closeModal(){
+    document.getElementById('securityModal').style.display = 'none';
+}
+
+function analyzeEmail(){
+    let email = document.getElementById('emailInput').value;
+    if(!email || !email.includes('@') || !email.includes('.')){
+        document.getElementById('emailResult').innerHTML = 
+            '<div style="color:#EF4444">❌ بريد إلكتروني غير صالح</div>';
+        return;
+    }
+    
+    let md5 = CryptoJS.MD5(email).toString();
+    let sha1 = CryptoJS.SHA1(email).toString();
+    let sha256 = CryptoJS.SHA256(email).toString();
+    
+    let result = `
+        <div class="info-row"><strong>البريد:</strong> ${email}</div>
+        <div class="info-row"><strong>MD5:</strong> ${md5.substring(0, 20)}...</div>
+        <div class="info-row"><strong>SHA1:</strong> ${sha1.substring(0, 20)}...</div>
+        <div class="info-row"><strong>SHA256:</strong> ${sha256.substring(0, 20)}...</div>
+        <div class="info-row"><strong>الحالة:</strong> <span style="color:#10B981">✅ لا توجد تسريبات معروفة (محاكاة)</span></div>
+    `;
+    
+    document.getElementById('emailResult').innerHTML = result;
+    document.getElementById('emailResult').style.display = 'block';
+    showNotification('✅ تم فحص البريد بنجاح', 'success');
+}
+
+function analyzeURL(){
+    let url = document.getElementById('urlInput').value;
+    if(!url){
+        document.getElementById('urlResult').innerHTML = 
+            '<div style="color:#EF4444">❌ الرابط مطلوب</div>';
+        return;
+    }
+    
+    let isSecure = url.startsWith('https://');
+    let hasSSL = isSecure ? 'نعم 🔒' : 'لا ⚠️';
+    let riskLevel = isSecure ? 'منخفض 🟢' : 'مرتفع 🔴';
+    
+    // فحص النطاق
+    let domain = '';
+    try{
+        domain = new URL(url.startsWith('http') ? url : 'https://' + url).hostname;
+    }catch(e){
+        domain = 'غير صالح';
+    }
+    
+    let result = `
+        <div class="info-row"><strong>الرابط:</strong> ${url}</div>
+        <div class="info-row"><strong>النطاق:</strong> ${domain}</div>
+        <div class="info-row"><strong>SSL:</strong> ${hasSSL}</div>
+        <div class="info-row"><strong>مستوى الخطورة:</strong> ${riskLevel}</div>
+        <div class="info-row"><strong>الطول:</strong> ${url.length} حرف</div>
+        <div class="info-row"><strong>التوصية:</strong> ${isSecure ? 'آمن للاستخدام ✅' : 'تجنب إدخال بيانات شخصية ⚠️'}</div>
+    `;
+    
+    document.getElementById('urlResult').innerHTML = result;
+    document.getElementById('urlResult').style.display = 'block';
+    showNotification('✅ تم تحليل الرابط بنجاح', 'success');
+}
+
+function generateHash(){
+    let text = document.getElementById('hashInput').value;
+    if(!text){
+        document.getElementById('hashResult').innerHTML = 
+            '<div style="color:#EF4444">❌ النص مطلوب</div>';
+        return;
+    }
+    
+    let md5 = CryptoJS.MD5(text).toString();
+    let sha1 = CryptoJS.SHA1(text).toString();
+    let sha256 = CryptoJS.SHA256(text).toString();
+    
+    let result = `
+        <div class="info-row"><strong>النص الأصلي:</strong> ${text.substring(0, 30)}${text.length > 30 ? '...' : ''}</div>
+        <div class="hash-box">
+            <strong>MD5:</strong><br>${md5}<br><br>
+            <strong>SHA1:</strong><br>${sha1}<br><br>
+            <strong>SHA256:</strong><br>${sha256}
+        </div>
+    `;
+    
+    document.getElementById('hashResult').innerHTML = result;
+    document.getElementById('hashResult').style.display = 'block';
+    showNotification('✅ تم إنشاء البصمة بنجاح', 'success');
+}
+
+// ===== وظائف مساعدة =====
+function copyPhone(){
+    let data = analyzePhone();
+    if(!data) return;
+    
+    // نسخ الرقم الدولي مع علامة + بشكل صحيح
+    let textToCopy = `+${data.international}`;
+    
+    navigator.clipboard.writeText(textToCopy)
+        .then(() => {
+            showNotification(`✅ تم نسخ الرقم: ${textToCopy}`, 'success');
+            console.log('تم نسخ الرقم بنجاح:', textToCopy);
+        })
+        .catch(err => {
+            console.error('فشل النسخ:', err);
+            showNotification('❌ فشل النسخ، حاول مرة أخرى', 'error');
+        });
+}
+
+function clearAll(){
+    document.getElementById('phoneInput').value = '';
+    document.getElementById('resultBox').style.display = 'none';
+    document.getElementById('truecallerHint').style.display = 'none'; // إخفاء التلميح
+    document.getElementById('searchResults').classList.remove('active');
+    document.getElementById('emailInput').value = '';
+    document.getElementById('emailResult').style.display = 'none';
+    document.getElementById('urlInput').value = '';
+    document.getElementById('urlResult').style.display = 'none';
+    document.getElementById('hashInput').value = '';
+    document.getElementById('hashResult').style.display = 'none';
+    
+    showNotification('🗑️ تم مسح كل البيانات', 'info');
+}
+
+function generateReport(){
+    let report = `
+        =================================
+        📄 تقرير Phone OSINT Pro
+        =================================
+        التاريخ: ${new Date().toLocaleDateString('ar-EG')}
+        الوقت: ${new Date().toLocaleTimeString('ar-EG')}
+        عدد الفحوصات: ${scanCounter}
+        آخر فحص: ${lastScanTime || '--'}
+        الحالة: نشط ✅
+        =================================
+        
+        ملاحظة: هذا التقرير تم إنشاؤه محلياً على جهازك.
+        لم يتم إرسال أي بيانات إلى خوادم خارجية.
+    `;
+    
+    alert(report);
+    showNotification('📄 تم إنشاء التقرير', 'info');
+}
+
+function updateStats(){
+    document.getElementById('scanCount').textContent = scanCounter;
+    document.getElementById('lastCheck').textContent = lastScanTime || '--';
+}
+
+function showNotification(message, type){
+    let notification = document.getElementById('notification');
+    notification.textContent = message;
+    
+    // ألوان حسب النوع
+    let colors = {
+        'success': 'linear-gradient(135deg,#10B981,#059669)',
+        'error': 'linear-gradient(135deg,#EF4444,#DC2626)',
+        'info': 'linear-gradient(135deg,#3B82F6,#1D4ED8)',
+        'warning': 'linear-gradient(135deg,#F59E0B,#D97706)'
+    };
+    
+    notification.style.background = colors[type] || colors.info;
+    notification.style.display = 'block';
+    
+    // إخفاء التلقائي بعد 3 ثواني
+    setTimeout(() => {
+        notification.style.display = 'none';
+    }, 3000);
+}
+
+// إغلاق النافذة المنبثقة عند النقر خارجها
+window.onclick = function(event) {
+    let modal = document.getElementById('securityModal');
+    if(event.target == modal){
+        closeModal();
+    }
+}
+
+// السماح بإدخال أرقام فقط في حقل الهاتف
+document.getElementById('phoneInput').addEventListener('input', function(e){
+    this.value = this.value.replace(/[^\d]/g, '');
+});
+
+// دعم اختصارات لوحة المفاتيح
+document.addEventListener('keydown', function(e){
+    if(e.ctrlKey && e.key === 'c'){
+        copyPhone();
+        e.preventDefault();
+    }
+    if(e.key === 'Enter' && document.getElementById('phoneInput').value){
+        searchPhone();
+        e.preventDefault();
+    }
+    if(e.key === 'Escape'){
+        closeModal();
+    }
+    if(e.key === 'Delete'){
+        clearAll();
+    }
+});
+</script>
+</body>
+</html>
